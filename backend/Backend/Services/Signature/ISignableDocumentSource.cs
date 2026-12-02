@@ -1,13 +1,17 @@
 namespace ProfkomBackend.Services.Signature
 {
-    /// <summary>Документ, готовий до підписання (рівно одне з Pdf / Sha256).</summary>
+    /// <summary>
+    /// Документ, готовий до підписання (рівно одне з Pdf / Sha256).
+    /// Якщо передається лише Sha256, варто передати й Kupyna256 (NFR-SEC-3, див. <see cref="DocumentHashing"/>).
+    /// </summary>
     public sealed record SignableDocument(
         byte[]? Pdf,
         byte[]? Sha256,
         string? FileName,
         string? ExpectedSignerRnokpp,
         string? DocumentType,
-        string? StorageCategory);
+        string? StorageCategory,
+        byte[]? Kupyna256 = null);
 
     /// <summary>
     /// Звідки ендпоінт POST /api/signatures/start бере документ за documentInstanceId.

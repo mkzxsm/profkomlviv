@@ -42,6 +42,12 @@ namespace ProfkomBackend.Services.Signature
         public byte[]? Sha256 { get; init; }
         public byte[]? Pdf { get; init; }
 
+        /// <summary>
+        /// Купина-256 PDF (32 байти) для режиму «лише SHA-256»: зберігається в реєстрі для контролю цілісності (NFR-SEC-3).
+        /// Порахувати: <see cref="DocumentHashing.Kupyna256"/>. Якщо передано <see cref="Pdf"/>, рахується автоматично.
+        /// </summary>
+        public byte[]? Kupyna256 { get; init; }
+
         /// <summary>Назва файлу, яку користувач побачить у застосунку Дія.</summary>
         public string? FileName { get; init; }
 
@@ -55,6 +61,8 @@ namespace ProfkomBackend.Services.Signature
         public string? StorageCategory { get; init; }
 
         public byte[] ResolveSha256() => Sha256 ?? SHA256.HashData(Pdf!);
+
+        public byte[]? ResolveKupyna256() => Pdf is not null ? DocumentHashing.Kupyna256(Pdf) : Kupyna256;
     }
 
     /// <summary>Результат старту підписання: посилання (deeplink) треба показати користувачу як QR або кнопку.</summary>
@@ -119,6 +127,8 @@ namespace ProfkomBackend.Services.Signature
                 throw new SignatureValidationException("SHA-256 має бути довжиною 32 байти.");
             if (request.Pdf is not null && (request.Pdf.Length == 0 || !request.Pdf.AsSpan().StartsWith("%PDF-"u8)))
                 throw new SignatureValidationException("Документ не є PDF.");
+            if (request.Kupyna256 is not null && request.Kupyna256.Length != 32)
+                throw new SignatureValidationException("Купина-256 має бути довжиною 32 байти.");
             if (request.ExpectedSignerRnokpp is not null && !RnokppPattern().IsMatch(request.ExpectedSignerRnokpp))
                 throw new SignatureValidationException("РНОКПП має складатися з 10 цифр.");
             if (request.DocumentType is { Length: > 100 })

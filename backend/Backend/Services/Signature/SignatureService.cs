@@ -98,11 +98,17 @@ namespace ProfkomBackend.Services.Signature
 
             var provider = GetProvider(_options.Value.DefaultProvider);
             var expectedSha256 = Convert.ToBase64String(request.ResolveSha256());
+            var kupyna = request.ResolveKupyna256() is { } k ? Convert.ToBase64String(k) : null;
             var started = await provider.StartAsync(request, ct);
 
             if (!string.Equals(started.Sha256Base64, expectedSha256, StringComparison.Ordinal))
             {
                 _logger.LogError("Provider {Provider} reported a different SHA-256 for {DocumentInstanceId}", provider.Name, request.DocumentInstanceId);
+                throw new SignatureUnavailableException("Сервіс підпису повернув некоректний хеш документа.");
+            }
+            if (kupyna is not null && started.Kupyna256Base64 is not null && started.Kupyna256Base64 != kupyna)
+            {
+                _logger.LogError("Provider {Provider} reported a different Kupyna-256 for {DocumentInstanceId}", provider.Name, request.DocumentInstanceId);
                 throw new SignatureUnavailableException("Сервіс підпису повернув некоректний хеш документа.");
             }
 
@@ -115,7 +121,7 @@ namespace ProfkomBackend.Services.Signature
                 StorageCategory = request.StorageCategory,
                 FileName = request.FileName is { Length: > 100 } name ? name[..100] : request.FileName,
                 Sha256 = expectedSha256,
-                Kupyna256 = started.Kupyna256Base64,
+                Kupyna256 = kupyna ?? started.Kupyna256Base64,
                 Status = SignatureStatus.Pending.ToString(),
                 CreatedAtUtc = DateTime.UtcNow
             });

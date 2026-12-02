@@ -60,6 +60,7 @@ namespace ProfkomBackend.Controllers
                     DocumentInstanceId = body.DocumentInstanceId!,
                     Pdf = document.Pdf,
                     Sha256 = document.Sha256,
+                    Kupyna256 = document.Kupyna256,
                     FileName = document.FileName,
                     ExpectedSignerRnokpp = document.ExpectedSignerRnokpp,
                     DocumentType = document.DocumentType,
