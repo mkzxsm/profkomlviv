@@ -25,6 +25,13 @@ namespace ProfkomBackend.Services.DiiaSign
         Task<DiiaSignStartResult> StartAsync(byte[] pdf, string externalRef, string? expectedRnokpp,
             string? fileName, CancellationToken ct = default);
 
+        /// <summary>
+        /// Те саме, що <see cref="StartAsync"/>, але передає в сервіс підпису лише SHA-256 PDF (32 байти),
+        /// тож сам документ не покидає бекенд. Працює тільки з алгоритмом ECDSA; Купина-256 у відповіді буде порожня.
+        /// </summary>
+        Task<DiiaSignStartResult> StartWithHashAsync(byte[] sha256, string externalRef, string? expectedRnokpp,
+            string? fileName, CancellationToken ct = default);
+
         /// <returns>null, якщо такого запиту немає (або він уже видалений за терміном зберігання).</returns>
         Task<DiiaSignStatusResult?> GetStatusAsync(string requestId, CancellationToken ct = default);
 
@@ -47,20 +54,37 @@ namespace ProfkomBackend.Services.DiiaSign
             _logger = logger;
         }
 
-        public async Task<DiiaSignStartResult> StartAsync(byte[] pdf, string externalRef, string? expectedRnokpp,
+        public Task<DiiaSignStartResult> StartAsync(byte[] pdf, string externalRef, string? expectedRnokpp,
             string? fileName, CancellationToken ct = default)
         {
             if (pdf is null || pdf.Length == 0)
                 throw new DiiaSignValidationException("PDF порожній.");
+
+            var file = new ByteArrayContent(pdf);
+            file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
+            return StartCoreAsync(form => form.Add(file, "file", "statement.pdf"), externalRef, expectedRnokpp, fileName, ct);
+        }
+
+        public Task<DiiaSignStartResult> StartWithHashAsync(byte[] sha256, string externalRef, string? expectedRnokpp,
+            string? fileName, CancellationToken ct = default)
+        {
+            if (sha256 is not { Length: 32 })
+                throw new DiiaSignValidationException("SHA-256 має бути довжиною 32 байти.");
+
+            return StartCoreAsync(form => form.Add(new StringContent(Convert.ToBase64String(sha256)), "sha256"),
+                externalRef, expectedRnokpp, fileName, ct);
+        }
+
+        private async Task<DiiaSignStartResult> StartCoreAsync(Action<MultipartFormDataContent> addDocument,
+            string externalRef, string? expectedRnokpp, string? fileName, CancellationToken ct)
+        {
             if (string.IsNullOrWhiteSpace(externalRef) || !ExternalRefPattern().IsMatch(externalRef))
                 throw new DiiaSignValidationException("externalRef має містити 1-100 символів [A-Za-z0-9_.:-].");
             if (expectedRnokpp is not null && !RnokppPattern().IsMatch(expectedRnokpp))
                 throw new DiiaSignValidationException("РНОКПП має складатися з 10 цифр.");
 
             using var form = new MultipartFormDataContent();
-            var file = new ByteArrayContent(pdf);
-            file.Headers.ContentType = new MediaTypeHeaderValue("application/pdf");
-            form.Add(file, "file", "statement.pdf");
+            addDocument(form);
             form.Add(new StringContent(externalRef), "externalRef");
             if (expectedRnokpp is not null) form.Add(new StringContent(expectedRnokpp), "expectedRnokpp");
             if (!string.IsNullOrWhiteSpace(fileName)) form.Add(new StringContent(fileName), "fileName");

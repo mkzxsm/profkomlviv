@@ -129,6 +129,7 @@ builder.Services.AddHttpClient<IDiiaSignClient, DiiaSignClient>((sp, client) =>
     client.Timeout = TimeSpan.FromSeconds(o.TimeoutSeconds);
     client.DefaultRequestHeaders.Add(DiiaSignClient.ApiKeyHeader, o.ApiKey);
 });
+builder.Services.AddScoped<ProfkomBackend.Services.Signature.ISignatureProvider, ProfkomBackend.Services.Signature.DiiaSignatureProvider>();
 builder.Services.AddSingleton<DiiaSignCompletionCoordinator>();
 // TODO(заяви): замінити на реальний обробник підписаних заяв
 builder.Services.AddScoped<IDiiaSignCompletionHandler, NotConfiguredDiiaSignCompletionHandler>();
