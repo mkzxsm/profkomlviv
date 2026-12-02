@@ -6,6 +6,7 @@ using ProfkomBackend.Utils;
 using Microsoft.AspNetCore.Authorization;
 using System.ComponentModel.DataAnnotations;
 using Ganss.Xss;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace ProfkomBackend.Controllers
 {
@@ -47,6 +48,8 @@ namespace ProfkomBackend.Controllers
         // ✉️ Створити нове повідомлення
         [HttpPost]
         [AllowAnonymous]
+        [EnableRateLimiting("ContactPolicy")]
+        [RequestSizeLimit(64 * 1024)]
         public async Task<IActionResult> Create([FromBody] ContactMessageDto dto)
         {
             if (!ModelState.IsValid)
@@ -88,16 +91,20 @@ namespace ProfkomBackend.Controllers
     public class ContactMessageDto
     {
         [Required(ErrorMessage = "Ім'я обов'язкове")]
+        [MaxLength(FieldLimits.PersonName)]
         public string Name { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Email обов'язковий")]
         [RegularExpression(FieldLimits.EmailPattern, ErrorMessage = FieldLimits.EmailFormatMessage)]
+        [MaxLength(FieldLimits.Email)]
         public string Email { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Тема обов'язкова")]
+        [MaxLength(FieldLimits.Title)]
         public string Subject { get; set; } = string.Empty;
 
         [Required(ErrorMessage = "Текст повідомлення обов'язковий")]
+        [MaxLength(5000)]
         public string Message { get; set; } = string.Empty;
     }
 }

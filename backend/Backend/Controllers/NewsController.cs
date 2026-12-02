@@ -209,8 +209,7 @@ namespace ProfkomBackend.Controllers
 
         private void DeleteImageFile(string imagePath)
         {
-            var filePath = Path.Combine(_env.ContentRootPath, imagePath.TrimStart('/'));
-            if (System.IO.File.Exists(filePath)) System.IO.File.Delete(filePath);
+            UploadPaths.TryDeleteUpload(_env.ContentRootPath, "news", imagePath);
         }
     }
 

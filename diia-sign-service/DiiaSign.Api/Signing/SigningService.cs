@@ -202,8 +202,11 @@ public sealed partial class SigningService(
         var result = verifier.Verify(signature, session.SignedDigest, session.CreatedAtUtc);
         if (!result.IsValid)
         {
-            logger.LogWarning("Callback {RequestId}: signature rejected ({Reason})", requestId, result.Failure);
-            await TryTransitionAsync(requestId, SigningStatus.Rejected, result.Failure.ToString(), ct);
+            // Callback анонімний: поки підпис не перевірено, ми не знаємо, що його надіслала Дія.
+            // Тому невалідний підпис НЕ змінює стан сесії — інакше будь-хто, хто знає requestId,
+            // міг би остаточно "відхилити" сесію ще до приходу справжнього callback.
+            // Сесія лишається Pending і завершиться справжнім підписом або дедлайном.
+            logger.LogWarning("Callback {RequestId}: signature rejected ({Reason}); session left unchanged", requestId, result.Failure);
             return CallbackOutcome.Rejected;
         }
 

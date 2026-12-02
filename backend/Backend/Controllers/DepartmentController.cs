@@ -222,14 +222,7 @@ namespace ProfkomBackend.Controllers
                     return StatusCode(StatusCodes.Status415UnsupportedMediaType, new { message = mimeError });
                 }
 
-                if (!string.IsNullOrEmpty(department.LogoUrl))
-                {
-                    var oldPath = Path.Combine(_env.ContentRootPath, department.LogoUrl.TrimStart('/'));
-                    if (System.IO.File.Exists(oldPath))
-                    {
-                        System.IO.File.Delete(oldPath);
-                    }
-                }
+                UploadPaths.TryDeleteUpload(_env.ContentRootPath, "departments", department.LogoUrl);
 
                 var uploadsDir = Path.Combine(_env.ContentRootPath, "uploads", "departments");
                 if (!Directory.Exists(uploadsDir)) Directory.CreateDirectory(uploadsDir);
@@ -294,14 +287,7 @@ namespace ProfkomBackend.Controllers
                 department.Head.IsChoosed = false;
             }
 
-            if (!string.IsNullOrEmpty(department.LogoUrl))
-            {
-                var filePath = Path.Combine(_env.ContentRootPath, department.LogoUrl.TrimStart('/'));
-                if (System.IO.File.Exists(filePath))
-                {
-                    System.IO.File.Delete(filePath);
-                }
-            }
+            UploadPaths.TryDeleteUpload(_env.ContentRootPath, "departments", department.LogoUrl);
 
             _db.Departments.Remove(department);
             await _db.SaveChangesAsync();

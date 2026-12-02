@@ -134,11 +134,7 @@ namespace ProfkomBackend.Controllers
             var document = await _db.Documents.FindAsync(id);
             if (document == null) return NotFound();
 
-            if (!string.IsNullOrEmpty(document.FilePath))
-            {
-                var filePath = Path.Combine(_env.ContentRootPath, document.FilePath.TrimStart('/'));
-                if (System.IO.File.Exists(filePath)) System.IO.File.Delete(filePath);
-            }
+            UploadPaths.TryDeleteUpload(_env.ContentRootPath, "documents", document.FilePath);
 
             _db.Documents.Remove(document);
             await _db.SaveChangesAsync();

@@ -89,12 +89,19 @@ builder.Services.AddCors(options =>
 // === Rate Limiting (Захист від перебору паролів) ===
 builder.Services.AddRateLimiter(options =>
 {
-    options.AddFixedWindowLimiter("LoginPolicy", opt =>
-    {
-        opt.Window = TimeSpan.FromMinutes(1);
-        opt.PermitLimit = 5;
-        opt.QueueLimit = 0;
-    });
+    // Окремий ліміт на кожну IP-адресу: один клієнт не може вичерпати ліміт входу для всіх адмінів.
+    // Якщо бекенд стоїть за reverse proxy — налаштуйте ForwardedHeaders з KnownProxies,
+    // інакше всі клієнти матимуть IP проксі.
+    options.AddPolicy("LoginPolicy", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { Window = TimeSpan.FromMinutes(1), PermitLimit = 5, QueueLimit = 0 }));
+
+    // Анонімна форма зворотного зв'язку
+    options.AddPolicy("ContactPolicy", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { Window = TimeSpan.FromMinutes(10), PermitLimit = 5, QueueLimit = 0 }));
 
     // Опитування статусу Дія.Підпис фронтендом (раз на 2–3 с)
     options.AddPolicy(DiiaSignController.RateLimitPolicy, httpContext =>
@@ -129,7 +136,7 @@ builder.Services.AddScoped<IDiiaSignCompletionHandler, NotConfiguredDiiaSignComp
 // === JWT Authentication ===
 var jwtSecret = builder.Configuration["JwtSettings:SecretKey"]
     ?? throw new InvalidOperationException("JwtSettings:SecretKey is not configured.");
-var key = Encoding.ASCII.GetBytes(jwtSecret);
+var key = Encoding.UTF8.GetBytes(jwtSecret); // те саме кодування, що й при видачі токена (AdminController.Login)
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -148,29 +155,32 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             NameClaimType = ClaimTypes.Name
         };
 
-        // Детальний дебаг
         options.Events = new JwtBearerEvents
         {
-            OnMessageReceived = context =>
+            // Прив'язка токена до поточного стану облікового запису:
+            // токен видаленого адміна або виданий до зміни пароля більше не приймається.
+            OnTokenValidated = async context =>
             {
-                var token = context.Request.Headers["Authorization"].FirstOrDefault()?.Split(" ").Last();
-                Console.WriteLine($"=== JWT DEBUG === Authorization: {context.Request.Headers["Authorization"]}, Token: {token}");
-                return Task.CompletedTask;
-            },
-            OnTokenValidated = context =>
-            {
-                var claims = context.Principal?.Claims.Select(c => $"{c.Type}: {c.Value}");
-                Console.WriteLine($"? Token validated successfully. Claims: {string.Join(", ", claims ?? new string[0])}");
-                return Task.CompletedTask;
+                var idStr = context.Principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+                var stamp = context.Principal?.FindFirst(AdminTokenStamp.ClaimType)?.Value;
+                if (!int.TryParse(idStr, out var adminId))
+                {
+                    context.Fail("Token revoked");
+                    return;
+                }
+
+                var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                var passwordHash = await db.Admins.AsNoTracking()
+                    .Where(a => a.Id == adminId)
+                    .Select(a => a.PasswordHash)
+                    .FirstOrDefaultAsync(context.HttpContext.RequestAborted);
+
+                if (passwordHash == null || !AdminTokenStamp.Matches(passwordHash, stamp))
+                    context.Fail("Token revoked");
             },
             OnAuthenticationFailed = context =>
             {
-                Console.WriteLine($"? Authentication failed: {context.Exception.Message}");
-                return Task.CompletedTask;
-            },
-            OnChallenge = context =>
-            {
-                Console.WriteLine($"?? JWT Challenge: {context.Error}, {context.ErrorDescription}");
+                Console.WriteLine($"JWT authentication failed: {context.Exception.GetType().Name}");
                 return Task.CompletedTask;
             }
         };
@@ -215,7 +225,7 @@ using (var scope = app.Services.CreateScope())
         }
 
         db.Database.Migrate();
-        DbInitializer.Seed(db);
+        DbInitializer.Seed(db, app.Configuration);
         Console.WriteLine("? Database initialized successfully");
     }
     catch (Exception ex)

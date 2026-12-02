@@ -182,11 +182,7 @@ namespace ProfkomBackend.Controllers
 
                 newImageUrl = $"/uploads/team/{fileName}";
 
-                if (!string.IsNullOrEmpty(oldImageUrl))
-                {
-                    var oldFilePath = Path.Combine(_env.ContentRootPath, oldImageUrl.TrimStart('/'));
-                    if (System.IO.File.Exists(oldFilePath)) System.IO.File.Delete(oldFilePath);
-                }
+                UploadPaths.TryDeleteUpload(_env.ContentRootPath, "team", oldImageUrl);
             }
 
             member.Name = formData.Name;
@@ -211,11 +207,7 @@ namespace ProfkomBackend.Controllers
             var member = await _db.Team.FindAsync(id);
             if (member == null) return NotFound();
 
-            if (!string.IsNullOrEmpty(member.ImageUrl))
-            {
-                var filePath = Path.Combine(_env.ContentRootPath, member.ImageUrl.TrimStart('/'));
-                if (System.IO.File.Exists(filePath)) System.IO.File.Delete(filePath);
-            }
+            UploadPaths.TryDeleteUpload(_env.ContentRootPath, "team", member.ImageUrl);
 
             _db.Team.Remove(member);
             await _db.SaveChangesAsync();

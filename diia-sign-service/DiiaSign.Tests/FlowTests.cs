@@ -165,7 +165,24 @@ public sealed class FlowTests : IDisposable
         var callback = await PostCallbackAsync(requestId, rogue.SignDetached(Pdf, rogue.IssueSigner("1234567890")));
 
         Assert.Equal((HttpStatusCode)422, callback.StatusCode);
-        Assert.Equal("UntrustedCertificateChain", (await GetStatusAsync(requestId)).GetProperty("failureReason").GetString());
+        // Неперевірений (анонімний) callback не має права змінювати стан сесії.
+        Assert.Equal("Pending", (await GetStatusAsync(requestId)).GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task Invalid_callback_does_not_block_genuine_signature()
+    {
+        var requestId = (await CreateRequestAsync("1234567890")).GetProperty("requestId").GetString()!;
+
+        // Зловмисник, що знає requestId, надсилає сміття замість підпису.
+        var junk = await PostCallbackAsync(requestId, new byte[] { 1, 2, 3 });
+        Assert.Equal((HttpStatusCode)422, junk.StatusCode);
+        Assert.Equal("Pending", (await GetStatusAsync(requestId)).GetProperty("status").GetString());
+
+        // Справжній callback від Дії все ще успішно завершує сесію.
+        var genuine = await PostCallbackAsync(requestId, _pki.SignDetached(Pdf, _pki.IssueSigner("1234567890")));
+        Assert.Equal(HttpStatusCode.OK, genuine.StatusCode);
+        Assert.Equal("Signed", (await GetStatusAsync(requestId)).GetProperty("status").GetString());
     }
 
     [Fact]

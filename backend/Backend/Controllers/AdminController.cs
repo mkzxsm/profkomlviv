@@ -52,7 +52,8 @@ namespace ProfkomBackend.Controllers
                 new Claim(JwtRegisteredClaimNames.UniqueName, admin.Username),
                 new Claim(ClaimTypes.Name, admin.Username),
                 new Claim(ClaimTypes.NameIdentifier, admin.Id.ToString()),
-                new Claim(ClaimTypes.Role, admin.Role ?? "admin")
+                new Claim(ClaimTypes.Role, admin.Role ?? "admin"),
+                new Claim(AdminTokenStamp.ClaimType, AdminTokenStamp.Compute(admin.PasswordHash))
             };
 
             var tokenHandler = new JwtSecurityTokenHandler();

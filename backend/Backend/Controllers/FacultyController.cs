@@ -296,14 +296,7 @@ namespace ProfkomBackend.Controllers
                     await formData.Image.CopyToAsync(stream);
                 }
 
-                if (!string.IsNullOrEmpty(faculty.ImageUrl))
-                {
-                    var oldPath = Path.Combine(_env.ContentRootPath, faculty.ImageUrl.TrimStart('/'));
-                    if (System.IO.File.Exists(oldPath))
-                    {
-                        System.IO.File.Delete(oldPath);
-                    }
-                }
+                UploadPaths.TryDeleteUpload(_env.ContentRootPath, "faculties", faculty.ImageUrl);
                 imageUrl = $"/uploads/faculties/{fileName}";
             }
 
@@ -344,14 +337,7 @@ namespace ProfkomBackend.Controllers
                 faculty.Head.IsChoosed = false;
             }
 
-            if (!string.IsNullOrEmpty(faculty.ImageUrl))
-            {
-                var filePath = Path.Combine(_env.ContentRootPath, faculty.ImageUrl.TrimStart('/'));
-                if (System.IO.File.Exists(filePath))
-                {
-                    System.IO.File.Delete(filePath);
-                }
-            }
+            UploadPaths.TryDeleteUpload(_env.ContentRootPath, "faculties", faculty.ImageUrl);
 
             _db.Faculties.Remove(faculty);
             await _db.SaveChangesAsync();
