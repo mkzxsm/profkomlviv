@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using MySqlConnector;
 using ProfkomBackend.Services.DiiaSign;
+using ProfkomBackend.Services.Signature;
 using ProfkomBackend.Controllers;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -129,7 +130,18 @@ builder.Services.AddHttpClient<IDiiaSignClient, DiiaSignClient>((sp, client) =>
     client.Timeout = TimeSpan.FromSeconds(o.TimeoutSeconds);
     client.DefaultRequestHeaders.Add(DiiaSignClient.ApiKeyHeader, o.ApiKey);
 });
-builder.Services.AddScoped<ProfkomBackend.Services.Signature.ISignatureProvider, ProfkomBackend.Services.Signature.DiiaSignatureProvider>();
+// === Модуль підпису (провайдер-незалежний) ===
+builder.Services.AddOptions<SignatureOptions>()
+    .Bind(builder.Configuration.GetSection(SignatureOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddScoped<ISignatureProvider, DiiaSignatureProvider>();
+builder.Services.AddSingleton<SignatureStorage>();
+builder.Services.AddSingleton<SignatureLocks>();
+builder.Services.AddScoped<ISignatureService, SignatureService>();
+// Код заяв підміняє цю реєстрацію власним обробником (генерація номера, картка тощо).
+builder.Services.AddScoped<ISignedDocumentHandler, LoggingSignedDocumentHandler>();
+builder.Services.AddHostedService<SignatureCompletionWorker>();
 builder.Services.AddSingleton<DiiaSignCompletionCoordinator>();
 // TODO(заяви): замінити на реальний обробник підписаних заяв
 builder.Services.AddScoped<IDiiaSignCompletionHandler, NotConfiguredDiiaSignCompletionHandler>();

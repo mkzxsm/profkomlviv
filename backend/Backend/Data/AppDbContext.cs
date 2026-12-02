@@ -16,6 +16,7 @@ namespace ProfkomBackend.Data
         public DbSet<Faculty> Faculties { get; set; }
         public DbSet<Department> Departments { get; set; }
         public DbSet<Document> Documents { get; set; }
+        public DbSet<SignatureRecord> SignatureRecords { get; set; }
 
         public override int SaveChanges()
         {
@@ -102,6 +103,29 @@ namespace ProfkomBackend.Data
             modelBuilder.Entity<Faculty>().Property(f => f.Telegram_Link).HasMaxLength(FieldLimits.Url);
             modelBuilder.Entity<Faculty>().Property(f => f.TikTok_Link).HasMaxLength(FieldLimits.Url);
             modelBuilder.Entity<Admin>().Property(a => a.Username).HasMaxLength(FieldLimits.AdminUsername);
+
+            // Реєстр підписів (Дія.Підпис тощо)
+            var sig = modelBuilder.Entity<SignatureRecord>();
+            sig.Property(s => s.SessionId).HasMaxLength(64).IsRequired();
+            sig.Property(s => s.Provider).HasMaxLength(32).IsRequired();
+            sig.Property(s => s.DocumentInstanceId).HasMaxLength(100).IsRequired();
+            sig.Property(s => s.DocumentType).HasMaxLength(100);
+            sig.Property(s => s.StorageCategory).HasMaxLength(32);
+            sig.Property(s => s.FileName).HasMaxLength(100);
+            sig.Property(s => s.Sha256).HasMaxLength(64).IsRequired();
+            sig.Property(s => s.Kupyna256).HasMaxLength(64);
+            sig.Property(s => s.Status).HasMaxLength(16).IsRequired();
+            sig.Property(s => s.FailureReason).HasMaxLength(64);
+            sig.Property(s => s.SignerFullName).HasMaxLength(300);
+            sig.Property(s => s.SignerRnokpp).HasMaxLength(10);
+            sig.Property(s => s.SignerCertSerial).HasMaxLength(100);
+            sig.Property(s => s.SignerCertIssuer).HasMaxLength(1000);
+            sig.Property(s => s.ContainerFormat).HasMaxLength(16);
+            sig.Property(s => s.ContainerPath).HasMaxLength(300);
+            sig.Property(s => s.ContainerSha256).HasMaxLength(64);
+            sig.HasIndex(s => s.SessionId).IsUnique();
+            sig.HasIndex(s => s.DocumentInstanceId);
+            sig.HasIndex(s => s.CreatedAtUtc);
         }
     }
 }
