@@ -105,7 +105,9 @@ public static class InternalEndpoints
         setup.MapGet("/branches", async (IDiiaApiClient diia, CancellationToken ct) =>
             Results.Ok(await diia.ListBranchesAsync(ct)));
         setup.MapPost("/branches", async (CreateBranchRequest body, IDiiaApiClient diia, CancellationToken ct) =>
-            Results.Ok(new { branchId = await diia.CreateBranchAsync(body, ct) }));
+            body.Validate() is { } error
+                ? Problem(400, error)
+                : Results.Ok(new { branchId = await diia.CreateBranchAsync(body, ct) }));
         setup.MapGet("/branches/{branchId}/offers", async (string branchId, IDiiaApiClient diia, CancellationToken ct) =>
             Results.Ok(await diia.ListOffersAsync(branchId, ct)));
         setup.MapPost("/branches/{branchId}/offers", async (string branchId, CreateOfferRequest body, IDiiaApiClient diia, CancellationToken ct) =>

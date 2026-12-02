@@ -54,6 +54,7 @@ public sealed partial class SigningService(
     private static readonly TimeSpan DeeplinkLifetime = TimeSpan.FromMinutes(3);
     private const int MaxSignatureBase64Chars = 512 * 1024;
     private const string ExpectedAction = "hashedFilesSigning";
+    private const string CallbackRejectedPrefix = "Callback:";
 
     // ── 1. Створення запиту на підпис ────────────────────────────────────────
 
@@ -159,7 +160,13 @@ public sealed partial class SigningService(
         switch (diiaStatus)
         {
             case DiiaRequestStatus.Processing when session.Status == SigningStatus.Pending:
-                await TryTransitionAsync(requestId, SigningStatus.Processing, null, ct);
+                await db.Sessions.Where(s => s.Id == requestId && s.Status == SigningStatus.Pending)
+                    .ExecuteUpdateAsync(set => set.SetProperty(s => s.Status, SigningStatus.Processing), ct);
+                break;
+            // Дія ставить "refuse" і тоді, коли наш ендпоінт не відповів 200 (див. п. 4.3 інструкції).
+            // Якщо перед цим callback не пройшов перевірку, показуємо справжню причину, а не «користувач скасував».
+            case DiiaRequestStatus.Refuse when session.FailureReason?.StartsWith(CallbackRejectedPrefix, StringComparison.Ordinal) == true:
+                await TryTransitionAsync(requestId, SigningStatus.Rejected, session.FailureReason[CallbackRejectedPrefix.Length..], ct);
                 break;
             case DiiaRequestStatus.Refuse:
                 await TryTransitionAsync(requestId, SigningStatus.Refused, "RefusedInDiia", ct);
@@ -227,6 +234,11 @@ public sealed partial class SigningService(
             // міг би остаточно "відхилити" сесію ще до приходу справжнього callback.
             // Сесія лишається Pending і завершиться справжнім підписом або дедлайном.
             logger.LogWarning("Callback {RequestId}: signature rejected ({Reason}); session left unchanged", requestId, result.Failure);
+            // Лише нетермінальна позначка: якщо Дія потім повідомить "refuse", користувач побачить цю причину.
+            var marker = CallbackRejectedPrefix + result.Failure;
+            await db.Sessions
+                .Where(s => s.Id == requestId && (s.Status == SigningStatus.Pending || s.Status == SigningStatus.Processing))
+                .ExecuteUpdateAsync(set => set.SetProperty(s => s.FailureReason, marker), ct);
             return CallbackOutcome.Rejected;
         }
 

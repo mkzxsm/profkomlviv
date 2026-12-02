@@ -66,6 +66,25 @@ public sealed class CreateBranchRequest
     public required string House { get; init; }
     public string? CustomFullName { get; init; }
     public string? CustomFullAddress { get; init; }
+
+    /// <summary>Обмеження довжини полів з п. 3.2.1 інструкції Дії. null, якщо все гаразд.</summary>
+    public string? Validate()
+    {
+        static string? Check(string field, string? value, int min, int max, bool required) =>
+            string.IsNullOrEmpty(value)
+                ? (required ? $"{field} is required." : null)
+                : value.Length < min || value.Length > max ? $"{field} must be {min}-{max} characters." : null;
+
+        return Check("name", Name, 1, 32, true)
+            ?? Check("email", Email, 6, 100, true)
+            ?? Check("region", Region, 4, 100, true)
+            ?? Check("district", District, 4, 100, true)
+            ?? Check("location", Location, 4, 100, true)
+            ?? Check("street", Street, 4, 100, true)
+            ?? Check("house", House, 1, 20, true)
+            ?? Check("customFullName", CustomFullName, 1, 100, false)
+            ?? Check("customFullAddress", CustomFullAddress, 1, 200, false);
+    }
 }
 
 public sealed class CreateOfferRequest

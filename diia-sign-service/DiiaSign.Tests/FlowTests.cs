@@ -204,6 +204,21 @@ public sealed class FlowTests : IDisposable
     }
 
     [Fact]
+    public async Task Refuse_after_failed_callback_is_reported_as_rejected_with_reason()
+    {
+        var requestId = (await CreateRequestAsync()).GetProperty("requestId").GetString()!;
+        var rogue = new TestPki("Rogue");
+        await PostCallbackAsync(requestId, rogue.SignDetached(Pdf, rogue.IssueSigner("1234567890")));
+
+        // Дія отримала від нас не-200 і ставить "refuse".
+        _diia.Status = DiiaRequestStatus.Refuse;
+        var status = await GetStatusAsync(requestId);
+
+        Assert.Equal("Rejected", status.GetProperty("status").GetString());
+        Assert.Equal("UntrustedCertificateChain", status.GetProperty("failureReason").GetString());
+    }
+
+    [Fact]
     public async Task Hash_only_request_signs_without_sending_pdf()
     {
         using var form = new MultipartFormDataContent();
