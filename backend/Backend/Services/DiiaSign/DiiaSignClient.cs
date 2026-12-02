@@ -7,14 +7,9 @@ using System.Text.RegularExpressions;
 namespace ProfkomBackend.Services.DiiaSign
 {
     /// <summary>
-    /// Точка входу в підписання через Дія.Підпис для решти коду бекенду.
-    /// Типове використання (з коду генерації заяв):
-    /// <code>
-    /// var start = await diiaSign.StartAsync(pdfBytes, $"application-{app.Id}", app.Rnokpp, "Заява про вступ.pdf", ct);
-    /// // зберегти start.RequestId і start.Kupyna256 у заяві, повернути фронтенду start.Deeplink і start.RequestId
-    /// </code>
-    /// Далі фронтенд опитує GET /api/diia-sign/{requestId}/status, а коли статус стане Signed,
-    /// буде викликано <see cref="IDiiaSignCompletionHandler"/>.
+    /// Низькорівневий клієнт окремого diia-sign-service.
+    /// Решта бекенду працює через <see cref="ProfkomBackend.Services.Signature.ISignatureService"/>,
+    /// а цей клієнт використовує лише <see cref="ProfkomBackend.Services.Signature.DiiaSignatureProvider"/>.
     /// </summary>
     public interface IDiiaSignClient
     {

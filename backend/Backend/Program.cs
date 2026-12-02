@@ -104,18 +104,27 @@ builder.Services.AddRateLimiter(options =>
             httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             _ => new FixedWindowRateLimiterOptions { Window = TimeSpan.FromMinutes(10), PermitLimit = 5, QueueLimit = 0 }));
 
-    // Опитування статусу Дія.Підпис фронтендом (раз на 2–3 с)
-    options.AddPolicy(DiiaSignController.RateLimitPolicy, httpContext =>
+    // Опитування статусу підписання фронтендом (раз на 2–3 с) і завантаження підписаного файлу
+    options.AddPolicy(SignaturesController.StatusRateLimitPolicy, httpContext =>
         RateLimitPartition.GetFixedWindowLimiter(
             httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
             _ => new FixedWindowRateLimiterOptions { Window = TimeSpan.FromMinutes(1), PermitLimit = 60, QueueLimit = 0 }));
+
+    // Старт підписання (кожен старт створює запит у Дії)
+    options.AddPolicy(SignaturesController.StartRateLimitPolicy, httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { Window = TimeSpan.FromMinutes(10), PermitLimit = 10, QueueLimit = 0 }));
 
     // ПРИМУСОВО встановлюємо статус 429 та власне повідомлення
     options.OnRejected = async (context, token) =>
     {
         context.HttpContext.Response.StatusCode = 429;
         context.HttpContext.Response.ContentType = "application/json";
-        await context.HttpContext.Response.WriteAsync("{\"message\": \"Забагато спроб входу. Будь ласка, зачекайте 1 хвилину.\"}", token);
+        var message = context.HttpContext.Request.Path.StartsWithSegments("/api/admin/login")
+            ? "Забагато спроб входу. Будь ласка, зачекайте 1 хвилину."
+            : "Забагато запитів. Будь ласка, зачекайте кілька хвилин.";
+        await context.HttpContext.Response.WriteAsJsonAsync(new { message }, token);
     };
 });
 
@@ -141,10 +150,9 @@ builder.Services.AddSingleton<SignatureLocks>();
 builder.Services.AddScoped<ISignatureService, SignatureService>();
 // Код заяв підміняє цю реєстрацію власним обробником (генерація номера, картка тощо).
 builder.Services.AddScoped<ISignedDocumentHandler, LoggingSignedDocumentHandler>();
+// Код генерації заяв підміняє цю реєстрацію: звідки брати PDF для POST /api/signatures/start.
+builder.Services.AddScoped<ISignableDocumentSource, NotConfiguredSignableDocumentSource>();
 builder.Services.AddHostedService<SignatureCompletionWorker>();
-builder.Services.AddSingleton<DiiaSignCompletionCoordinator>();
-// TODO(заяви): замінити на реальний обробник підписаних заяв
-builder.Services.AddScoped<IDiiaSignCompletionHandler, NotConfiguredDiiaSignCompletionHandler>();
 
 // === JWT Authentication ===
 var jwtSecret = builder.Configuration["JwtSettings:SecretKey"]

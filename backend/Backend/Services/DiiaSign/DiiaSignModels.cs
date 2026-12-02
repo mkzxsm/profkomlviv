@@ -74,21 +74,4 @@ namespace ProfkomBackend.Services.DiiaSign
     {
         public DiiaSignValidationException(string message) : base(message) { }
     }
-
-    /// <summary>Тексти для користувача (FR-DIIA-5).</summary>
-    public static class DiiaSignMessages
-    {
-        public static string For(DiiaSignStatus status, string? failureReason) => status switch
-        {
-            DiiaSignStatus.Pending => "Відскануйте QR-код у застосунку Дія або відкрийте посилання на телефоні.",
-            DiiaSignStatus.Processing => "Підтвердіть підписання в застосунку Дія.",
-            DiiaSignStatus.Signed => "Заяву успішно підписано.",
-            DiiaSignStatus.Refused => "Ви скасували підписання в застосунку Дія. Спробуйте ще раз.",
-            DiiaSignStatus.Expired => "Час на підписання минув. Спробуйте ще раз.",
-            DiiaSignStatus.Rejected when failureReason == "SignerMismatch" =>
-                "Заяву підписано не тією особою: РНОКПП у Дії не збігається з указаним у заяві.",
-            DiiaSignStatus.Rejected => "Не вдалося перевірити підпис. Спробуйте ще раз.",
-            _ => "Невідомий статус підписання."
-        };
-    }
 }
