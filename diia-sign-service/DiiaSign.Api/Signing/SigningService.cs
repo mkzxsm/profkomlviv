@@ -11,12 +11,17 @@ using Microsoft.Extensions.Options;
 
 namespace DiiaSign.Api.Signing;
 
+/// <summary>
+/// Запит на підписання. Передається або сам PDF (<see cref="Pdf"/>), або лише його SHA-256 (<see cref="Sha256"/>).
+/// Режим "лише хеш" доступний тільки для ECDSA: PDF з персональними даними тоді не покидає основний бекенд.
+/// </summary>
 public sealed record CreateSigningRequest(
-    byte[] Pdf,
+    byte[]? Pdf,
     string ExternalRef,
     string? FileName,
     string? ExpectedRnokpp,
-    string? ReturnLink);
+    string? ReturnLink,
+    byte[]? Sha256 = null);
 
 public sealed record CreatedSigningRequest(SigningSession Session, string Deeplink);
 
@@ -57,10 +62,22 @@ public sealed partial class SigningService(
         var opts = signingOptions.Value;
         var dOpts = diiaOptions.Value;
 
-        if (input.Pdf.Length == 0 || input.Pdf.Length > opts.MaxPdfBytes)
-            throw new SigningValidationException($"PDF must be between 1 byte and {opts.MaxPdfBytes} bytes.");
-        if (!input.Pdf.AsSpan().StartsWith("%PDF-"u8))
-            throw new SigningValidationException("File is not a PDF document.");
+        if ((input.Pdf is null) == (input.Sha256 is null))
+            throw new SigningValidationException("Provide either a PDF file or its SHA-256 hash, not both.");
+        if (input.Pdf is not null)
+        {
+            if (input.Pdf.Length == 0 || input.Pdf.Length > opts.MaxPdfBytes)
+                throw new SigningValidationException($"PDF must be between 1 byte and {opts.MaxPdfBytes} bytes.");
+            if (!input.Pdf.AsSpan().StartsWith("%PDF-"u8))
+                throw new SigningValidationException("File is not a PDF document.");
+        }
+        else
+        {
+            if (input.Sha256!.Length != 32)
+                throw new SigningValidationException("sha256 must be a base64-encoded 32-byte SHA-256 hash.");
+            if (dOpts.SignAlgorithm != SignAlgorithms.Ecdsa)
+                throw new SigningValidationException("Hash-only signing is supported only for ECDSA; send the PDF instead.");
+        }
         if (string.IsNullOrWhiteSpace(input.ExternalRef) || !ExternalRefPattern().IsMatch(input.ExternalRef))
             throw new SigningValidationException("externalRef must be 1-100 chars of [A-Za-z0-9_.:-].");
         if (input.ExpectedRnokpp is not null && !RnokppPattern().IsMatch(input.ExpectedRnokpp))
@@ -69,7 +86,10 @@ public sealed partial class SigningService(
         var returnLink = ValidateReturnLink(input.ReturnLink, dOpts);
         var fileName = SanitizeFileName(input.FileName);
 
-        var hashes = Hashing.Compute(input.Pdf);
+        // У режимі "лише хеш" Купина-256 невідома: її рахує власник PDF.
+        var hashes = input.Pdf is not null
+            ? Hashing.Compute(input.Pdf)
+            : new DocumentHashes(input.Sha256!, []);
         var digest = dOpts.SignAlgorithm == SignAlgorithms.Dstu4145Dstu7564 ? hashes.Kupyna256 : hashes.Sha256;
         var requestId = Guid.NewGuid().ToString("D");
         var now = time.GetUtcNow().UtcDateTime;

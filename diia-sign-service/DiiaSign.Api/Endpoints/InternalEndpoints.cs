@@ -17,7 +17,7 @@ public sealed record SigningSessionDto(
     string FileName,
     string SignAlgorithm,
     string Sha256,
-    string Kupyna256,
+    string? Kupyna256,
     DateTime CreatedAtUtc,
     DateTime DeeplinkExpiresAtUtc,
     DateTime? CompletedAtUtc,
@@ -26,7 +26,7 @@ public sealed record SigningSessionDto(
 {
     public static SigningSessionDto From(SigningSession s, string? deeplink = null) => new(
         s.Id, s.ExternalRef, s.Status.ToString(), s.FailureReason, s.FileName, s.SignAlgorithm,
-        Convert.ToBase64String(s.Sha256), Convert.ToBase64String(s.Kupyna256),
+        Convert.ToBase64String(s.Sha256), s.Kupyna256.Length == 0 ? null : Convert.ToBase64String(s.Kupyna256),
         s.CreatedAtUtc, s.DeeplinkExpiresAtUtc, s.CompletedAtUtc,
         s.Status == SigningStatus.Signed
             ? new SignerDto(s.SignerFullName, s.SignerRnokpp, s.SignerCertSerial, s.SignerCertIssuer, s.SigningTimeUtc)
@@ -45,9 +45,10 @@ public static class InternalEndpoints
             .AddEndpointFilter(new ApiKeyFilter(sp => sp.GetRequiredService<IOptions<SecurityOptions>>().Value.InternalApiKey))
             .DisableAntiforgery();
 
-        // multipart/form-data: file (PDF), externalRef, expectedRnokpp?, fileName?, returnLink?
+        // multipart/form-data: file (PDF) АБО sha256 (base64, лише ECDSA), externalRef, expectedRnokpp?, fileName?, returnLink?
         api.MapPost("/", async (
-            [FromForm] IFormFile file,
+            [FromForm] IFormFile? file,
+            [FromForm] string? sha256,
             [FromForm] string externalRef,
             [FromForm] string? expectedRnokpp,
             [FromForm] string? fileName,
@@ -56,22 +57,28 @@ public static class InternalEndpoints
             IOptions<SigningOptions> opts,
             CancellationToken ct) =>
         {
-            if (file.Length == 0 || file.Length > opts.Value.MaxPdfBytes)
-                return Problem(400, "PDF file is empty or too large.");
-
-            byte[] pdf;
-            using (var ms = new MemoryStream((int)file.Length))
+            byte[]? pdf = null;
+            byte[]? hash = null;
+            if (file is not null)
             {
+                if (file.Length == 0 || file.Length > opts.Value.MaxPdfBytes)
+                    return Problem(400, "PDF file is empty or too large.");
+                using var ms = new MemoryStream((int)file.Length);
                 await file.CopyToAsync(ms, ct);
                 pdf = ms.ToArray();
+            }
+            if (!string.IsNullOrWhiteSpace(sha256))
+            {
+                try { hash = Convert.FromBase64String(sha256.Trim()); }
+                catch (FormatException) { return Problem(400, "sha256 must be base64."); }
             }
 
             try
             {
                 var created = await signing.CreateAsync(new CreateSigningRequest(
-                    pdf, externalRef, fileName ?? file.FileName,
+                    pdf, externalRef, fileName ?? file?.FileName,
                     string.IsNullOrWhiteSpace(expectedRnokpp) ? null : expectedRnokpp.Trim(),
-                    returnLink), ct);
+                    returnLink, hash), ct);
                 return Results.Ok(SigningSessionDto.From(created.Session, created.Deeplink));
             }
             catch (SigningValidationException ex)

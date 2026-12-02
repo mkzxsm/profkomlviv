@@ -123,6 +123,13 @@ using (var scope = app.Services.CreateScope())
         _ = scope.ServiceProvider.GetRequiredService<TrustedCaStore>();
 
     var diiaOpts = scope.ServiceProvider.GetRequiredService<IOptions<DiiaOptions>>().Value;
+    var verificationOpts = scope.ServiceProvider.GetRequiredService<IOptions<VerificationOptions>>().Value;
+    // У продакшені тестові ЦСК не можуть бути довіреними: інакше підпис тестовим сертифікатом пройде як справжній.
+    if (diiaOpts.Environment == DiiaEnvironment.Production &&
+        verificationOpts.CaCertificatesPath.Contains("Test", StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException(
+            "Verification:CaCertificatesPath points to the TEST CA bundle while Diia:Environment=Production. " +
+            "Use the production bundle (scripts/fetch-ca-certs.sh prod → certs/CACertificates.p7b).");
     if (string.IsNullOrWhiteSpace(diiaOpts.BranchId) || string.IsNullOrWhiteSpace(diiaOpts.OfferId))
         app.Logger.LogWarning("Diia:BranchId / Diia:OfferId are not configured — only /internal/setup/* will work.");
 }

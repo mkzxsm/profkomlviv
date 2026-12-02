@@ -204,6 +204,54 @@ public sealed class FlowTests : IDisposable
     }
 
     [Fact]
+    public async Task Hash_only_request_signs_without_sending_pdf()
+    {
+        using var form = new MultipartFormDataContent();
+        form.Add(new StringContent(Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData(Pdf))), "sha256");
+        form.Add(new StringContent("application-43"), "externalRef");
+        form.Add(new StringContent("1234567890"), "expectedRnokpp");
+        form.Add(new StringContent("заява.pdf"), "fileName");
+
+        var response = await Internal().PostAsync("/internal/sign-requests", form);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var created = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var requestId = created.GetProperty("requestId").GetString()!;
+        Assert.Equal(JsonValueKind.Null, created.GetProperty("kupyna256").ValueKind);
+        Assert.Equal(Convert.ToBase64String(System.Security.Cryptography.SHA256.HashData(Pdf)), _diia.Requests.Single().Hash);
+
+        var callback = await PostCallbackAsync(requestId, _pki.SignDetached(Pdf, _pki.IssueSigner("1234567890")));
+        Assert.Equal(HttpStatusCode.OK, callback.StatusCode);
+        Assert.Equal("Signed", (await GetStatusAsync(requestId)).GetProperty("status").GetString());
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public async Task Exactly_one_of_pdf_or_hash_is_required(bool withPdf, bool withHash)
+    {
+        using var form = new MultipartFormDataContent();
+        if (withPdf) form.Add(new ByteArrayContent(Pdf), "file", "заява.pdf");
+        if (withHash) form.Add(new StringContent(Convert.ToBase64String(new byte[32])), "sha256");
+        form.Add(new StringContent("application-44"), "externalRef");
+
+        var response = await Internal().PostAsync("/internal/sign-requests", form);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Hash_of_wrong_length_is_rejected()
+    {
+        using var form = new MultipartFormDataContent();
+        form.Add(new StringContent(Convert.ToBase64String(new byte[20])), "sha256");
+        form.Add(new StringContent("application-45"), "externalRef");
+
+        var response = await Internal().PostAsync("/internal/sign-requests", form);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
     public async Task Non_pdf_is_rejected()
     {
         using var form = new MultipartFormDataContent();
