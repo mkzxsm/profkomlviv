@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using Microsoft.AspNetCore.Authorization;
+using System.Text.Json.Serialization;
 using ProfkomBackend.Utils;
 
 namespace ProfkomBackend.Models
@@ -14,5 +14,8 @@ namespace ProfkomBackend.Models
         [Required]
         public string PasswordHash { get; set; } = string.Empty;
         public string Role { get; set; } = "admin";
+
+        [JsonIgnore]
+        public ICollection<DocumentTemplate> CreatedTemplates { get; set; } = new List<DocumentTemplate>();
     }
 }

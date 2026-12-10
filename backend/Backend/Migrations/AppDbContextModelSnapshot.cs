@@ -88,6 +88,10 @@ namespace Backend.Migrations
                     b.Property<int?>("HeadId")
                         .HasColumnType("int");
 
+                    b.Property<string>("Instagram_Link")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("tinyint(1)");
 
@@ -98,6 +102,14 @@ namespace Backend.Migrations
                         .IsRequired()
                         .HasMaxLength(150)
                         .HasColumnType("varchar(150)");
+
+                    b.Property<string>("Telegram_Link")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("TikTok_Link")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime(6)");
@@ -139,6 +151,110 @@ namespace Backend.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Documents");
+                });
+
+            modelBuilder.Entity("ProfkomBackend.Models.DocumentTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("AllowedOutputFormats")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("CreatedByAdminId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("DefaultOutputFormat")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)");
+
+                    b.Property<string>("SourceFilePath")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("Subtitle")
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedByAdminId");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("DocumentTemplates", (string)null);
+                });
+
+            modelBuilder.Entity("ProfkomBackend.Models.DocumentTemplateField", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("FieldKey")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("varchar(150)");
+
+                    b.Property<Guid?>("LinkedGroupId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<int>("OccurrenceIndex")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Placeholder")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<bool>("PreserveVisualLine")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<Guid>("TemplateId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<int>("UnderlineLength")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LinkedGroupId");
+
+                    b.HasIndex("TemplateId", "FieldKey");
+
+                    b.HasIndex("TemplateId", "OccurrenceIndex")
+                        .IsUnique();
+
+                    b.ToTable("DocumentTemplateFields", (string)null);
                 });
 
             modelBuilder.Entity("ProfkomBackend.Models.Faculty", b =>
@@ -190,6 +306,10 @@ namespace Backend.Migrations
                         .HasMaxLength(255)
                         .HasColumnType("varchar(255)");
 
+                    b.Property<string>("TikTok_Link")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime(6)");
 
@@ -198,6 +318,32 @@ namespace Backend.Migrations
                     b.HasIndex("HeadId");
 
                     b.ToTable("Faculties");
+                });
+
+            modelBuilder.Entity("ProfkomBackend.Models.FieldValidationRule", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<string>("CustomRegexPattern")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<Guid>("FieldId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("RuleType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FieldId", "RuleType")
+                        .IsUnique();
+
+                    b.ToTable("FieldValidationRules", (string)null);
                 });
 
             modelBuilder.Entity("ProfkomBackend.Models.News", b =>
@@ -348,6 +494,93 @@ namespace Backend.Migrations
                     b.ToTable("SignatureRecords");
                 });
 
+            modelBuilder.Entity("ProfkomBackend.Models.SignatureSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("DeeplinkRequestId")
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<Guid>("DocumentInstanceId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("ExternalSessionId")
+                        .HasMaxLength(128)
+                        .HasColumnType("varchar(128)");
+
+                    b.Property<string>("SignatureProvider")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DeeplinkRequestId");
+
+                    b.HasIndex("DocumentInstanceId");
+
+                    b.HasIndex("ExternalSessionId");
+
+                    b.ToTable("SignatureSessions", (string)null);
+                });
+
+            modelBuilder.Entity("ProfkomBackend.Models.SignedDocumentRegistry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid>("DocumentInstanceId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<string>("Sha256Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<DateTime>("SignedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("SignedFilePath")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("SignerFullName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("varchar(16)");
+
+                    b.Property<Guid>("TemplateId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DocumentInstanceId");
+
+                    b.HasIndex("SignedAt");
+
+                    b.HasIndex("TemplateId");
+
+                    b.ToTable("SignedDocumentsRegistry", (string)null);
+                });
+
             modelBuilder.Entity("ProfkomBackend.Models.Team", b =>
                 {
                     b.Property<int>("Id")
@@ -394,6 +627,49 @@ namespace Backend.Migrations
                     b.ToTable("Team");
                 });
 
+            modelBuilder.Entity("ProfkomBackend.Models.TemporaryDocumentInstance", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("char(36)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Sha256Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("varchar(32)");
+
+                    b.Property<string>("TempFilePath")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<Guid>("TemplateId")
+                        .HasColumnType("char(36)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ExpiresAt");
+
+                    b.HasIndex("Sha256Hash");
+
+                    b.HasIndex("Status");
+
+                    b.HasIndex("TemplateId");
+
+                    b.ToTable("TemporaryDocumentInstances", (string)null);
+                });
+
             modelBuilder.Entity("ProfkomBackend.Models.Department", b =>
                 {
                     b.HasOne("ProfkomBackend.Models.Team", "Head")
@@ -401,6 +677,28 @@ namespace Backend.Migrations
                         .HasForeignKey("HeadId");
 
                     b.Navigation("Head");
+                });
+
+            modelBuilder.Entity("ProfkomBackend.Models.DocumentTemplate", b =>
+                {
+                    b.HasOne("ProfkomBackend.Models.Admin", "CreatedByAdmin")
+                        .WithMany("CreatedTemplates")
+                        .HasForeignKey("CreatedByAdminId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CreatedByAdmin");
+                });
+
+            modelBuilder.Entity("ProfkomBackend.Models.DocumentTemplateField", b =>
+                {
+                    b.HasOne("ProfkomBackend.Models.DocumentTemplate", "Template")
+                        .WithMany("Fields")
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Template");
                 });
 
             modelBuilder.Entity("ProfkomBackend.Models.Faculty", b =>
@@ -411,6 +709,17 @@ namespace Backend.Migrations
                         .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Head");
+                });
+
+            modelBuilder.Entity("ProfkomBackend.Models.FieldValidationRule", b =>
+                {
+                    b.HasOne("ProfkomBackend.Models.DocumentTemplateField", "Field")
+                        .WithMany("ValidationRules")
+                        .HasForeignKey("FieldId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Field");
                 });
 
             modelBuilder.Entity("ProfkomBackend.Models.NewsImage", b =>
@@ -424,9 +733,66 @@ namespace Backend.Migrations
                     b.Navigation("News");
                 });
 
+            modelBuilder.Entity("ProfkomBackend.Models.SignatureSession", b =>
+                {
+                    b.HasOne("ProfkomBackend.Models.TemporaryDocumentInstance", "DocumentInstance")
+                        .WithMany("SignatureSessions")
+                        .HasForeignKey("DocumentInstanceId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("DocumentInstance");
+                });
+
+            modelBuilder.Entity("ProfkomBackend.Models.SignedDocumentRegistry", b =>
+                {
+                    b.HasOne("ProfkomBackend.Models.DocumentTemplate", "Template")
+                        .WithMany("SignedDocuments")
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Template");
+                });
+
+            modelBuilder.Entity("ProfkomBackend.Models.TemporaryDocumentInstance", b =>
+                {
+                    b.HasOne("ProfkomBackend.Models.DocumentTemplate", "Template")
+                        .WithMany("Instances")
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Template");
+                });
+
+            modelBuilder.Entity("ProfkomBackend.Models.Admin", b =>
+                {
+                    b.Navigation("CreatedTemplates");
+                });
+
+            modelBuilder.Entity("ProfkomBackend.Models.DocumentTemplate", b =>
+                {
+                    b.Navigation("Fields");
+
+                    b.Navigation("Instances");
+
+                    b.Navigation("SignedDocuments");
+                });
+
+            modelBuilder.Entity("ProfkomBackend.Models.DocumentTemplateField", b =>
+                {
+                    b.Navigation("ValidationRules");
+                });
+
             modelBuilder.Entity("ProfkomBackend.Models.News", b =>
                 {
                     b.Navigation("Images");
+                });
+
+            modelBuilder.Entity("ProfkomBackend.Models.TemporaryDocumentInstance", b =>
+                {
+                    b.Navigation("SignatureSessions");
                 });
 #pragma warning restore 612, 618
         }
