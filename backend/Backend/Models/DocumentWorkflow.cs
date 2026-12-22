@@ -21,12 +21,6 @@ namespace ProfkomBackend.Models
         CUSTOM_REGEX = 6
     }
 
-    public enum SignatureProviderKind
-    {
-        Diia = 0,
-        Kep = 1
-    }
-
     public enum DocumentInstanceStatus
     {
         Generated = 0,
@@ -34,12 +28,6 @@ namespace ProfkomBackend.Models
         Signed = 2,
         Expired = 3,
         Failed = 4
-    }
-
-    public enum SignedDocumentStatus
-    {
-        New = 0,
-        Processed = 1
     }
 
     /// <summary>
@@ -82,8 +70,12 @@ namespace ProfkomBackend.Models
         public Admin? CreatedByAdmin { get; set; }
 
         public ICollection<DocumentTemplateField> Fields { get; set; } = new List<DocumentTemplateField>();
+
+        [JsonIgnore]
         public ICollection<TemporaryDocumentInstance> Instances { get; set; } = new List<TemporaryDocumentInstance>();
-        public ICollection<SignedDocumentRegistry> SignedDocuments { get; set; } = new List<SignedDocumentRegistry>();
+
+        [JsonIgnore]
+        public ICollection<SignatureRecord> SignatureRecords { get; set; } = new List<SignatureRecord>();
     }
 
     public class DocumentTemplateField
@@ -159,58 +151,7 @@ namespace ProfkomBackend.Models
 
         public DateTime ExpiresAt { get; set; }
 
-        public ICollection<SignatureSession> SignatureSessions { get; set; } = new List<SignatureSession>();
-    }
-
-    public class SignatureSession
-    {
-        [Key]
-        public Guid Id { get; set; }
-
-        public Guid DocumentInstanceId { get; set; }
-
         [JsonIgnore]
-        public TemporaryDocumentInstance? DocumentInstance { get; set; }
-
-        public SignatureProviderKind SignatureProvider { get; set; } = SignatureProviderKind.Diia;
-
-        [MaxLength(128)]
-        public string? ExternalSessionId { get; set; }
-
-        [MaxLength(128)]
-        public string? DeeplinkRequestId { get; set; }
-
-        public DocumentInstanceStatus Status { get; set; } = DocumentInstanceStatus.PendingSignature;
-
-        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    }
-
-    public class SignedDocumentRegistry
-    {
-        [Key]
-        public Guid Id { get; set; }
-
-        public Guid TemplateId { get; set; }
-
-        [JsonIgnore]
-        public DocumentTemplate? Template { get; set; }
-
-        /// <summary>Історичний Guid сесії; FK не обов’язковий, бо тимчасовий інстанс видаляється після TTL.</summary>
-        public Guid DocumentInstanceId { get; set; }
-
-        [Required]
-        [MaxLength(64)]
-        public string Sha256Hash { get; set; } = string.Empty;
-
-        [Required]
-        [MaxLength(FieldLimits.PersonName)]
-        public string SignerFullName { get; set; } = string.Empty;
-
-        public DateTime SignedAt { get; set; } = DateTime.UtcNow;
-
-        [Required]
-        public string SignedFilePath { get; set; } = string.Empty;
-
-        public SignedDocumentStatus Status { get; set; } = SignedDocumentStatus.New;
+        public ICollection<SignatureRecord> SignatureRecords { get; set; } = new List<SignatureRecord>();
     }
 }

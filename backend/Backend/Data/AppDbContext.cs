@@ -21,8 +21,6 @@ namespace ProfkomBackend.Data
         public DbSet<DocumentTemplateField> DocumentTemplateFields { get; set; }
         public DbSet<FieldValidationRule> FieldValidationRules { get; set; }
         public DbSet<TemporaryDocumentInstance> TemporaryDocumentInstances { get; set; }
-        public DbSet<SignatureSession> SignatureSessions { get; set; }
-        public DbSet<SignedDocumentRegistry> SignedDocumentsRegistry { get; set; }
 
         public override int SaveChanges()
         {
@@ -132,6 +130,17 @@ namespace ProfkomBackend.Data
             sig.HasIndex(s => s.SessionId).IsUnique();
             sig.HasIndex(s => s.DocumentInstanceId);
             sig.HasIndex(s => s.CreatedAtUtc);
+            sig.HasIndex(s => s.TemplateId);
+            sig.HasOne(s => s.Template)
+                .WithMany(t => t.SignatureRecords)
+                .HasForeignKey(s => s.TemplateId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .IsRequired(false);
+            sig.HasOne(s => s.TemporaryInstance)
+                .WithMany(i => i.SignatureRecords)
+                .HasForeignKey(s => s.TemporaryInstanceId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .IsRequired(false);
 
             ConfigureDocumentWorkflow(modelBuilder);
         }
@@ -156,10 +165,6 @@ namespace ProfkomBackend.Data
                 e.HasMany(t => t.Instances)
                     .WithOne(i => i.Template)
                     .HasForeignKey(i => i.TemplateId)
-                    .OnDelete(DeleteBehavior.Restrict);
-                e.HasMany(t => t.SignedDocuments)
-                    .WithOne(r => r.Template)
-                    .HasForeignKey(r => r.TemplateId)
                     .OnDelete(DeleteBehavior.Restrict);
             });
 
@@ -191,31 +196,6 @@ namespace ProfkomBackend.Data
                 e.HasIndex(i => i.ExpiresAt);
                 e.HasIndex(i => i.Status);
                 e.HasIndex(i => i.Sha256Hash);
-                e.HasMany(i => i.SignatureSessions)
-                    .WithOne(s => s.DocumentInstance)
-                    .HasForeignKey(s => s.DocumentInstanceId)
-                    .OnDelete(DeleteBehavior.Cascade);
-            });
-
-            modelBuilder.Entity<SignatureSession>(e =>
-            {
-                e.ToTable("SignatureSessions");
-                e.Property(s => s.SignatureProvider).HasConversion<string>().HasMaxLength(16);
-                e.Property(s => s.Status).HasConversion<string>().HasMaxLength(32);
-                e.HasIndex(s => s.ExternalSessionId);
-                e.HasIndex(s => s.DeeplinkRequestId);
-            });
-
-            modelBuilder.Entity<SignedDocumentRegistry>(e =>
-            {
-                e.ToTable("SignedDocumentsRegistry");
-                e.Property(r => r.Status).HasConversion<string>().HasMaxLength(16);
-                e.Property(r => r.Sha256Hash).HasMaxLength(64);
-                e.Property(r => r.SignerFullName).HasMaxLength(FieldLimits.PersonName);
-                e.Property(r => r.SignedFilePath).HasMaxLength(FieldLimits.Url);
-                e.HasIndex(r => r.TemplateId);
-                e.HasIndex(r => r.SignedAt);
-                e.HasIndex(r => r.DocumentInstanceId);
             });
         }
     }

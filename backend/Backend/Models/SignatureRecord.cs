@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace ProfkomBackend.Models
 {
     /// <summary>
@@ -49,5 +51,17 @@ namespace ProfkomBackend.Models
 
         /// <summary>Коли <see cref="Services.Signature.ISignedDocumentHandler"/> успішно обробив підписаний документ.</summary>
         public DateTime? HandledAtUtc { get; set; }
+
+        /// <summary>Шаблон конструктора, якщо сесія створена з гостьової форми. Інакше null.</summary>
+        public Guid? TemplateId { get; set; }
+
+        [JsonIgnore]
+        public DocumentTemplate? Template { get; set; }
+
+        /// <summary>Тимчасовий PDF гостя; після TTL інстанс видаляється, цей FK стає null, рядок реєстру лишається.</summary>
+        public Guid? TemporaryInstanceId { get; set; }
+
+        [JsonIgnore]
+        public TemporaryDocumentInstance? TemporaryInstance { get; set; }
     }
 }

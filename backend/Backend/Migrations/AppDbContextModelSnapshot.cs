@@ -482,6 +482,12 @@ namespace Backend.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("varchar(32)");
 
+                    b.Property<Guid?>("TemplateId")
+                        .HasColumnType("char(36)");
+
+                    b.Property<Guid?>("TemporaryInstanceId")
+                        .HasColumnType("char(36)");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedAtUtc");
@@ -491,94 +497,11 @@ namespace Backend.Migrations
                     b.HasIndex("SessionId")
                         .IsUnique();
 
-                    b.ToTable("SignatureRecords");
-                });
-
-            modelBuilder.Entity("ProfkomBackend.Models.SignatureSession", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<string>("DeeplinkRequestId")
-                        .HasMaxLength(128)
-                        .HasColumnType("varchar(128)");
-
-                    b.Property<Guid>("DocumentInstanceId")
-                        .HasColumnType("char(36)");
-
-                    b.Property<string>("ExternalSessionId")
-                        .HasMaxLength(128)
-                        .HasColumnType("varchar(128)");
-
-                    b.Property<string>("SignatureProvider")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("varchar(16)");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(32)
-                        .HasColumnType("varchar(32)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("DeeplinkRequestId");
-
-                    b.HasIndex("DocumentInstanceId");
-
-                    b.HasIndex("ExternalSessionId");
-
-                    b.ToTable("SignatureSessions", (string)null);
-                });
-
-            modelBuilder.Entity("ProfkomBackend.Models.SignedDocumentRegistry", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("char(36)");
-
-                    b.Property<Guid>("DocumentInstanceId")
-                        .HasColumnType("char(36)");
-
-                    b.Property<string>("Sha256Hash")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("varchar(64)");
-
-                    b.Property<DateTime>("SignedAt")
-                        .HasColumnType("datetime(6)");
-
-                    b.Property<string>("SignedFilePath")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("varchar(255)");
-
-                    b.Property<string>("SignerFullName")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("varchar(16)");
-
-                    b.Property<Guid>("TemplateId")
-                        .HasColumnType("char(36)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("DocumentInstanceId");
-
-                    b.HasIndex("SignedAt");
-
                     b.HasIndex("TemplateId");
 
-                    b.ToTable("SignedDocumentsRegistry", (string)null);
+                    b.HasIndex("TemporaryInstanceId");
+
+                    b.ToTable("SignatureRecords");
                 });
 
             modelBuilder.Entity("ProfkomBackend.Models.Team", b =>
@@ -733,26 +656,21 @@ namespace Backend.Migrations
                     b.Navigation("News");
                 });
 
-            modelBuilder.Entity("ProfkomBackend.Models.SignatureSession", b =>
-                {
-                    b.HasOne("ProfkomBackend.Models.TemporaryDocumentInstance", "DocumentInstance")
-                        .WithMany("SignatureSessions")
-                        .HasForeignKey("DocumentInstanceId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("DocumentInstance");
-                });
-
-            modelBuilder.Entity("ProfkomBackend.Models.SignedDocumentRegistry", b =>
+            modelBuilder.Entity("ProfkomBackend.Models.SignatureRecord", b =>
                 {
                     b.HasOne("ProfkomBackend.Models.DocumentTemplate", "Template")
-                        .WithMany("SignedDocuments")
+                        .WithMany("SignatureRecords")
                         .HasForeignKey("TemplateId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("ProfkomBackend.Models.TemporaryDocumentInstance", "TemporaryInstance")
+                        .WithMany("SignatureRecords")
+                        .HasForeignKey("TemporaryInstanceId")
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.Navigation("Template");
+
+                    b.Navigation("TemporaryInstance");
                 });
 
             modelBuilder.Entity("ProfkomBackend.Models.TemporaryDocumentInstance", b =>
@@ -777,7 +695,7 @@ namespace Backend.Migrations
 
                     b.Navigation("Instances");
 
-                    b.Navigation("SignedDocuments");
+                    b.Navigation("SignatureRecords");
                 });
 
             modelBuilder.Entity("ProfkomBackend.Models.DocumentTemplateField", b =>
@@ -792,7 +710,7 @@ namespace Backend.Migrations
 
             modelBuilder.Entity("ProfkomBackend.Models.TemporaryDocumentInstance", b =>
                 {
-                    b.Navigation("SignatureSessions");
+                    b.Navigation("SignatureRecords");
                 });
 #pragma warning restore 612, 618
         }
