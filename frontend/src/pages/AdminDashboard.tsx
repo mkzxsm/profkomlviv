@@ -40,7 +40,7 @@ const teamRoleOptions = MEMBER_TYPE_OPTIONS.map(({ id, filterLabel }) => ({
 }));
 
 const AdminDashboard: React.FC = () => {
-    const { user, logout } = useAuth();
+    const { user, logout, loading: authLoading } = useAuth();
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState<'news' | 'team' | 'structure' | 'documents' | 'admins'>('news');
 
@@ -67,12 +67,13 @@ const AdminDashboard: React.FC = () => {
     }, [activeTab, teamSearchTerm, teamFilterType, newsSearchTerm, documentsSearchTerm]);
 
     useEffect(() => {
+        if (authLoading) return;
         if (!user) {
             navigate('/admin/login');
         } else {
             fetchAllData();
         }
-    }, [user, navigate]);
+    }, [user, navigate, authLoading]);
 
     const fetchDataFor = async <T,>(endpoint: string, setter: React.Dispatch<React.SetStateAction<T[]>>) => {
         try {

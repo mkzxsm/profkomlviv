@@ -108,6 +108,20 @@ namespace ProfkomBackend.Data
             modelBuilder.Entity<Faculty>().Property(f => f.TikTok_Link).HasMaxLength(FieldLimits.Url);
             modelBuilder.Entity<Admin>().Property(a => a.Username).HasMaxLength(FieldLimits.AdminUsername);
 
+            modelBuilder.Entity<News>()
+                .HasOne(n => n.CreatedByAdmin)
+                .WithMany(a => a.PublishedNews)
+                .HasForeignKey(n => n.CreatedByAdminId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.SetNull);
+
+            modelBuilder.Entity<Document>()
+                .HasOne(d => d.CreatedByAdmin)
+                .WithMany(a => a.UploadedDocuments)
+                .HasForeignKey(d => d.CreatedByAdminId)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.SetNull);
+
             // Реєстр підписів (Дія.Підпис тощо)
             var sig = modelBuilder.Entity<SignatureRecord>();
             sig.Property(s => s.SessionId).HasMaxLength(64).IsRequired();

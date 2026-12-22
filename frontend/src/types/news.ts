@@ -26,4 +26,6 @@ export interface News {
   
   isImportant: boolean;
   publishedAt: string;
+  createdByAdminId?: number | null;
+  createdByAdminUsername?: string | null;
 }

@@ -20,6 +20,14 @@ namespace ProfkomBackend.Models
 
         public DateTime PublishedAt { get; set; } = DateTime.UtcNow;
 
+        public int? CreatedByAdminId { get; set; }
+
+        [JsonIgnore]
+        public Admin? CreatedByAdmin { get; set; }
+
+        [NotMapped]
+        public string? CreatedByAdminUsername => CreatedByAdmin?.Username;
+
         // Зв'язок: Одна новина має багато картинок
         public List<NewsImage> Images { get; set; } = new List<NewsImage>();
     }

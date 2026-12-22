@@ -29,6 +29,7 @@ namespace ProfkomBackend.Controllers
         {
             var news = await _db.News
                 .Include(n => n.Images)
+                .Include(n => n.CreatedByAdmin)
                 .OrderByDescending(n => n.PublishedAt)
                 .ToListAsync();
             return Ok(news);
@@ -39,6 +40,7 @@ namespace ProfkomBackend.Controllers
         {
             var item = await _db.News
                 .Include(n => n.Images)
+                .Include(n => n.CreatedByAdmin)
                 .FirstOrDefaultAsync(n => n.Id == id);
 
             if (item == null) return NotFound();
@@ -57,12 +59,16 @@ namespace ProfkomBackend.Controllers
             var contentError = ValidateAndSanitizeContent(newsDto.Content, out var sanitizedContent);
             if (contentError != null) return BadRequest(new { message = contentError });
 
+            if (!CurrentAdmin.TryGetId(User, out var adminId))
+                return Unauthorized(new { message = "Не вдалося визначити адміністратора" });
+
             var news = new News
             {
                 Title = newsDto.Title.Trim(),
                 Content = sanitizedContent,
                 IsImportant = newsDto.IsImportant,
-                PublishedAt = DateTime.UtcNow
+                PublishedAt = DateTime.UtcNow,
+                CreatedByAdminId = adminId
             };
 
             var imagesError = await AddImagesAsync(news.Images, newsDto.Images);
@@ -79,6 +85,7 @@ namespace ProfkomBackend.Controllers
         {
             var existingNews = await _db.News
                 .Include(n => n.Images)
+                .Include(n => n.CreatedByAdmin)
                 .FirstOrDefaultAsync(n => n.Id == id);
 
             if (existingNews == null) return NotFound();

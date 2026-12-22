@@ -24,13 +24,19 @@ namespace ProfkomBackend.Controllers
 
         [HttpGet]
         [AllowAnonymous]
-        public async Task<ActionResult<IEnumerable<Document>>> GetAll() => await _db.Documents.OrderByDescending(d => d.CreatedAt).ToListAsync();
+        public async Task<ActionResult<IEnumerable<Document>>> GetAll() =>
+            await _db.Documents
+                .Include(d => d.CreatedByAdmin)
+                .OrderByDescending(d => d.CreatedAt)
+                .ToListAsync();
 
         [HttpGet("{id}")]
         [AllowAnonymous]
         public async Task<ActionResult<Document>> GetById(int id)
         {
-            var document = await _db.Documents.FindAsync(id);
+            var document = await _db.Documents
+                .Include(d => d.CreatedByAdmin)
+                .FirstOrDefaultAsync(d => d.Id == id);
             if (document == null) return NotFound();
             return document;
         }
@@ -68,13 +74,17 @@ namespace ProfkomBackend.Controllers
                 await formData.File.CopyToAsync(stream);
             }
 
+            if (!CurrentAdmin.TryGetId(User, out var adminId))
+                return Unauthorized(new { message = "Не вдалося визначити адміністратора" });
+
             var document = new Document
             {
                 Title = formData.Title,
                 Description = string.IsNullOrEmpty(formData.Description) ? null : formData.Description,
                 FilePath = $"/uploads/documents/{fileName}",
                 FileSize = formData.File.Length,
-                CreatedAt = DateTime.UtcNow
+                CreatedAt = DateTime.UtcNow,
+                CreatedByAdminId = adminId
             };
 
             _db.Documents.Add(document);

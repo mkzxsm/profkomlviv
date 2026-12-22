@@ -6,6 +6,8 @@ export interface Document {
   fileSize: number;
   createdAt: string;
   updatedAt?: string;
+  createdByAdminId?: number | null;
+  createdByAdminUsername?: string | null;
 }
 
 export interface DocumentFormData {

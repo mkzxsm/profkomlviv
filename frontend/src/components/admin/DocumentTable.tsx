@@ -20,7 +20,7 @@ interface DocumentTableProps {
 
 const DocumentTable: React.FC<DocumentTableProps> = ({ data, loading, onEdit, onDelete }) => {
   
-  const colSpanValue = 6;
+  const colSpanValue = 7;
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString.endsWith('Z') ? dateString : dateString + 'Z');
@@ -47,6 +47,7 @@ const DocumentTable: React.FC<DocumentTableProps> = ({ data, loading, onEdit, on
             <TableTh>Назва</TableTh>
             <TableTh>Опис</TableTh>
             <TableTh>Дата</TableTh>
+            <TableTh>Автор</TableTh>
             <TableTh>Файл</TableTh>
             <TableTh>Розмір</TableTh>
             <TableTh>Дії</TableTh>
@@ -85,6 +86,12 @@ const DocumentTable: React.FC<DocumentTableProps> = ({ data, loading, onEdit, on
                     {doc.description || <span className="text-gray-400">—</span>}
                   </TableTd>
                   <TableTd className="text-center">{formatDate(doc.createdAt)}</TableTd>
+                  <TableTd
+                    className="text-center text-sm text-gray-700 max-w-[12rem] truncate"
+                    title={doc.createdByAdminUsername || undefined}
+                  >
+                    {doc.createdByAdminUsername || <span className="text-gray-400">—</span>}
+                  </TableTd>
                   <TableTd className="text-center">
                     <a
                       href={fileUrl}

@@ -1,5 +1,7 @@
 using System;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 using ProfkomBackend.Utils;
 
 namespace ProfkomBackend.Models
@@ -23,5 +25,13 @@ namespace ProfkomBackend.Models
         public DateTime CreatedAt { get; set; }
 
         public DateTime? UpdatedAt { get; set; }
+
+        public int? CreatedByAdminId { get; set; }
+
+        [JsonIgnore]
+        public Admin? CreatedByAdmin { get; set; }
+
+        [NotMapped]
+        public string? CreatedByAdminUsername => CreatedByAdmin?.Username;
     }
 }

@@ -130,6 +130,9 @@ namespace Backend.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<int?>("CreatedByAdminId")
+                        .HasColumnType("int");
+
                     b.Property<string>("Description")
                         .HasColumnType("longtext");
 
@@ -149,6 +152,8 @@ namespace Backend.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedByAdminId");
 
                     b.ToTable("Documents");
                 });
@@ -355,6 +360,9 @@ namespace Backend.Migrations
                     b.Property<string>("Content")
                         .HasColumnType("longtext");
 
+                    b.Property<int?>("CreatedByAdminId")
+                        .HasColumnType("int");
+
                     b.Property<bool>("IsImportant")
                         .HasColumnType("tinyint(1)");
 
@@ -367,6 +375,8 @@ namespace Backend.Migrations
                         .HasColumnType("varchar(200)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CreatedByAdminId");
 
                     b.ToTable("News");
                 });
@@ -602,6 +612,16 @@ namespace Backend.Migrations
                     b.Navigation("Head");
                 });
 
+            modelBuilder.Entity("ProfkomBackend.Models.Document", b =>
+                {
+                    b.HasOne("ProfkomBackend.Models.Admin", "CreatedByAdmin")
+                        .WithMany("UploadedDocuments")
+                        .HasForeignKey("CreatedByAdminId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CreatedByAdmin");
+                });
+
             modelBuilder.Entity("ProfkomBackend.Models.DocumentTemplate", b =>
                 {
                     b.HasOne("ProfkomBackend.Models.Admin", "CreatedByAdmin")
@@ -643,6 +663,16 @@ namespace Backend.Migrations
                         .IsRequired();
 
                     b.Navigation("Field");
+                });
+
+            modelBuilder.Entity("ProfkomBackend.Models.News", b =>
+                {
+                    b.HasOne("ProfkomBackend.Models.Admin", "CreatedByAdmin")
+                        .WithMany("PublishedNews")
+                        .HasForeignKey("CreatedByAdminId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("CreatedByAdmin");
                 });
 
             modelBuilder.Entity("ProfkomBackend.Models.NewsImage", b =>
@@ -687,6 +717,10 @@ namespace Backend.Migrations
             modelBuilder.Entity("ProfkomBackend.Models.Admin", b =>
                 {
                     b.Navigation("CreatedTemplates");
+
+                    b.Navigation("PublishedNews");
+
+                    b.Navigation("UploadedDocuments");
                 });
 
             modelBuilder.Entity("ProfkomBackend.Models.DocumentTemplate", b =>
